@@ -119,55 +119,89 @@ class _HomePageState extends State<HomePage> {
         ),
         borderRadius: BorderRadius.circular(28),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              "TODAY'S SPECIAL",
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1,
-                color: roseDark,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final bool showLargeIcon = constraints.maxWidth >= 640;
+          final Widget content = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: surfaceColor,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!showLargeIcon) ...[
+                      Icon(Icons.bakery_dining_rounded, size: 18, color: roseMain),
+                      SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        "TODAY'S SPECIAL",
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          color: roseDark,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          SizedBox(height: 12),
-          Text(
-            '20 Sweet treats from\n10 countries around the world',
-            style: TextStyle(
-              fontSize: isSmallWidth ? 22 : 30,
-              height: 1.2,
-              fontWeight: FontWeight.bold,
-              color: roseDark,
-            ),
-          ),
-          SizedBox(height: 14),
-          ElevatedButton.icon(
-            onPressed: () => goToTab(context, 1),
-            icon: Icon(Icons.cake_rounded, size: 18),
-            label: Text(
-              'Explore All 20 Menus',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: roseMain,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+              SizedBox(height: 12),
+              Text(
+                '20 Sweet treats from\n10 countries around the world',
+                style: TextStyle(
+                  fontSize: isSmallWidth ? 22 : 30,
+                  height: 1.2,
+                  fontWeight: FontWeight.bold,
+                  color: roseDark,
+                ),
               ),
-            ),
-          ),
-        ],
+              SizedBox(height: 14),
+              ElevatedButton.icon(
+                onPressed: () => goToTab(context, 1),
+                icon: Icon(Icons.cake_rounded, size: 18),
+                label: Text(
+                  'Explore All 20 Menus',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: roseMain,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ],
+          );
+          return Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(child: content),
+              ),
+              if (showLargeIcon) ...[
+                SizedBox(width: 16),
+                Icon(
+                  Icons.bakery_dining_rounded,
+                  size: 120,
+                  color: app.darkMode
+                      ? roseDark.withOpacity(0.55)
+                      : Colors.white.withOpacity(0.65),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -478,7 +512,7 @@ class _HomePageState extends State<HomePage> {
                               badge: 'UNTAR STUDENT DEAL',
                               title: 'Save Rp 5.000 Instant',
                               subtitle:
-                                  'Minimum purchase Rp 40.000 on any menu.',
+                              'Minimum purchase Rp 40.000 on any menu.',
                               code: 'UNTAR5K',
                               gradientColors: [
                                 Color(0xFFF8BBD0),

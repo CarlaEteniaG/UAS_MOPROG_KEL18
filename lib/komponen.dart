@@ -31,7 +31,7 @@ void goToTab(BuildContext context, int index, {String category = 'All'}) {
         return FadeTransition(opacity: animation, child: child);
       },
     ),
-    (route) => false,
+        (route) => false,
   );
 }
 
@@ -42,6 +42,9 @@ void showNotificationCenter(BuildContext context, VoidCallback onClosed) {
     context: context,
     isScrollControlled: true,
     backgroundColor: surfaceColor,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
     builder: (context) => SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -49,36 +52,121 @@ void showNotificationCenter(BuildContext context, VoidCallback onClosed) {
         ),
         child: ListView(
           shrinkWrap: true,
-          padding: EdgeInsets.all(22),
+          padding: EdgeInsets.fromLTRB(22, 18, 22, 12),
           children: [
-            sectionTitle('Notifications', 'Informasi pesananmu'),
-            SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Icons.notifications_active_rounded, color: roseMain),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Order & Delivery Notifications',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: textDark,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.pop(context),
+                  icon: Icon(Icons.close_rounded, color: textSoft),
+                ),
+              ],
+            ),
+            SizedBox(height: 12),
             if (events.isEmpty)
-              Text('Belum ada notifikasi.', style: TextStyle(color: textSoft)),
-            for (final event in events)
-              Container(
-                padding: EdgeInsets.all(14),
-                margin: EdgeInsets.only(bottom: 12),
-                decoration: cardBox(),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.notifications_outlined, color: roseMain),
-                  title: Text(
-                    '${event['title']}',
-                    style: TextStyle(color: textDark),
-                  ),
-                  subtitle: Text(
-                    '${event['body']}\n${event['created']}',
-                    style: TextStyle(color: textSoft),
-                  ),
-                  isThreeLine: true,
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Text('Belum ada notifikasi.', style: TextStyle(color: textSoft)),
                 ),
               ),
+            for (final event in events) notificationCard(event),
           ],
         ),
       ),
     ),
   ).then((_) => onClosed());
+}
+
+// Status mengikuti isi notifikasi pada database, bukan status buatan.
+Widget notificationCard(Map<String, dynamic> event) {
+  final String body = '${event['body'] ?? ''}';
+  final String title = '${event['title'] ?? ''}';
+  final String message = body.toLowerCase();
+  String tag = 'INFO';
+  IconData icon = Icons.notifications_outlined;
+  Color accent = roseDark;
+  if (message.contains('menunggu') && message.contains('pembayaran')) {
+    tag = 'UNPAID';
+    icon = Icons.schedule_rounded;
+    accent = Colors.redAccent;
+  } else if (message.startsWith('pembayaran diterima') || message == 'diproses') {
+    tag = 'PAID';
+    icon = Icons.check_circle_rounded;
+    accent = successGreen;
+  } else if (message == 'selesai') {
+    tag = 'DONE';
+    icon = Icons.check_circle_rounded;
+    accent = successGreen;
+  } else if (message == 'dibatalkan') {
+    tag = 'CANCELLED';
+    icon = Icons.cancel_outlined;
+    accent = Colors.redAccent;
+  }
+  final Color badgeBg = accent.withOpacity(app.darkMode ? 0.20 : 0.12);
+  final created = DateTime.tryParse('${event['created'] ?? ''}')?.toLocal();
+  final String time = created == null
+      ? '${event['created'] ?? ''}'
+      : '${created.day.toString().padLeft(2, '0')}/${created.month.toString().padLeft(2, '0')}/${created.year} '
+      '${created.hour.toString().padLeft(2, '0')}:${created.minute.toString().padLeft(2, '0')}';
+
+  return Container(
+    margin: EdgeInsets.only(bottom: 12),
+    padding: EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: app.darkMode ? surfaceColor : Color(0xFFFFFAFC),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: pinkPastel),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: EdgeInsets.all(10),
+          decoration: BoxDecoration(color: badgeBg, shape: BoxShape.circle),
+          child: Icon(icon, color: accent, size: 22),
+        ),
+        SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textDark)),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(10)),
+                    child: Text(tag, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: accent)),
+                  ),
+                ],
+              ),
+              SizedBox(height: 4),
+              Text(body, style: TextStyle(fontSize: 13, color: textSoft)),
+              SizedBox(height: 4),
+              Text(time, style: TextStyle(fontSize: 11, color: textSoft)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class MainScaffold extends StatefulWidget {
@@ -132,15 +220,15 @@ class _MainScaffoldState extends State<MainScaffold> {
             toolbarHeight: 66,
             leading: widget.currentIndex != 0
                 ? IconButton(
-                    tooltip: 'Back to Home',
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: roseDark,
-                    ),
-                    onPressed: () {
-                      goToTab(context, 0);
-                    },
-                  )
+              tooltip: 'Back to Home',
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: roseDark,
+              ),
+              onPressed: () {
+                goToTab(context, 0);
+              },
+            )
                 : null,
             title: FittedBox(
               fit: BoxFit.scaleDown,
@@ -168,76 +256,76 @@ class _MainScaffoldState extends State<MainScaffold> {
           ),
           body: isWide
               ? Row(
-                  children: [
-                    NavigationRail(
-                      selectedIndex: widget.currentIndex,
-                      backgroundColor: surfaceColor,
-                      indicatorColor: pinkPastel,
-                      labelType: NavigationRailLabelType.all,
-                      onDestinationSelected: (index) {
-                        selectTab(context, index);
-                      },
-                      destinations: [
-                        NavigationRailDestination(
-                          icon: Icon(Icons.home_outlined),
-                          selectedIcon: Icon(Icons.home_rounded),
-                          label: Text('Home'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.cake_outlined),
-                          selectedIcon: Icon(Icons.cake_rounded),
-                          label: Text('Menu'),
-                        ),
-                        NavigationRailDestination(
-                          icon: cartIcon(false),
-                          selectedIcon: cartIcon(true),
-                          label: Text('Cart'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.person_outline_rounded),
-                          selectedIcon: Icon(Icons.person_rounded),
-                          label: Text('Profile'),
-                        ),
-                      ],
-                    ),
-                    VerticalDivider(width: 1),
-                    Expanded(child: widget.body),
-                  ],
-                )
+            children: [
+              NavigationRail(
+                selectedIndex: widget.currentIndex,
+                backgroundColor: surfaceColor,
+                indicatorColor: pinkPastel,
+                labelType: NavigationRailLabelType.all,
+                onDestinationSelected: (index) {
+                  selectTab(context, index);
+                },
+                destinations: [
+                  NavigationRailDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home_rounded),
+                    label: Text('Home'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.cake_outlined),
+                    selectedIcon: Icon(Icons.cake_rounded),
+                    label: Text('Menu'),
+                  ),
+                  NavigationRailDestination(
+                    icon: cartIcon(false),
+                    selectedIcon: cartIcon(true),
+                    label: Text('Cart'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.person_outline_rounded),
+                    selectedIcon: Icon(Icons.person_rounded),
+                    label: Text('Profile'),
+                  ),
+                ],
+              ),
+              VerticalDivider(width: 1),
+              Expanded(child: widget.body),
+            ],
+          )
               : widget.body,
           bottomNavigationBar: isWide
               ? null
               : NavigationBar(
-                  selectedIndex: widget.currentIndex,
-                  backgroundColor: surfaceColor,
-                  surfaceTintColor: surfaceColor,
-                  indicatorColor: pinkPastel,
-                  onDestinationSelected: (index) {
-                    selectTab(context, index);
-                  },
-                  destinations: [
-                    NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      selectedIcon: Icon(Icons.home_rounded),
-                      label: 'Home',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.cake_outlined),
-                      selectedIcon: Icon(Icons.cake_rounded),
-                      label: 'Menu',
-                    ),
-                    NavigationDestination(
-                      icon: cartIcon(false),
-                      selectedIcon: cartIcon(true),
-                      label: 'Cart',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.person_outline_rounded),
-                      selectedIcon: Icon(Icons.person_rounded),
-                      label: 'Akun',
-                    ),
-                  ],
-                ),
+            selectedIndex: widget.currentIndex,
+            backgroundColor: surfaceColor,
+            surfaceTintColor: surfaceColor,
+            indicatorColor: pinkPastel,
+            onDestinationSelected: (index) {
+              selectTab(context, index);
+            },
+            destinations: [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.cake_outlined),
+                selectedIcon: Icon(Icons.cake_rounded),
+                label: 'Menu',
+              ),
+              NavigationDestination(
+                icon: cartIcon(false),
+                selectedIcon: cartIcon(true),
+                label: 'Cart',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Akun',
+              ),
+            ],
+          ),
           floatingActionButton: widget.floatingActionButton,
         );
       },
@@ -319,11 +407,11 @@ Widget pinkButton({
     button = icon == null
         ? OutlinedButton(onPressed: onPressed, style: style, child: label)
         : OutlinedButton.icon(
-            onPressed: onPressed,
-            icon: Icon(icon, size: 20),
-            label: label,
-            style: style,
-          );
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: label,
+      style: style,
+    );
   } else {
     final ButtonStyle style = ElevatedButton.styleFrom(
       backgroundColor: roseMain,
@@ -334,11 +422,11 @@ Widget pinkButton({
     button = icon == null
         ? ElevatedButton(onPressed: onPressed, style: style, child: label)
         : ElevatedButton.icon(
-            onPressed: onPressed,
-            icon: Icon(icon, size: 20),
-            label: label,
-            style: style,
-          );
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: label,
+      style: style,
+    );
   }
 
   return SizedBox(
@@ -349,11 +437,11 @@ Widget pinkButton({
 }
 
 Widget priceRow(
-  String label,
-  String value, {
-  bool big = false,
-  Color? valueColor,
-}) {
+    String label,
+    String value, {
+      bool big = false,
+      Color? valueColor,
+    }) {
   return Padding(
     padding: EdgeInsets.symmetric(vertical: 4),
     child: Row(
